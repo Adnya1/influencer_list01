@@ -20,7 +20,11 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Influencer Tracker',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
+      // Rang sirf yahan; baaki jagah Theme.of(context)
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5B1AE8)),
+        useMaterial3: true,
+      ),
       home: const ListScreen(),
     );
   }
