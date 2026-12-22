@@ -59,11 +59,19 @@ class _FormScreenState extends State<FormScreen> {
         if (mounted) Navigator.pop(context, saved);
       }
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
-    }
+  if (!mounted) return;
+
+  setState(() => _saving = false);
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text(
+        'No internet connection. Please check your Wi-Fi and try again.',
+      ),
+      backgroundColor: Colors.red,
+    ),
+  );
+}
   }
 
   @override
