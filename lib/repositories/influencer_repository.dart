@@ -9,37 +9,54 @@ class InfluencerRepository {
   static const _table = 'influencers';
   static const _timeout = Duration(seconds: 10);
 
-  Future<List<Influencer>> fetchAll() async {
-    final rows = await _client
-        .from(_table)
-        .select()
+  // Join: campaign name + assigned member name
+  static const _select =
+      '*, campaigns(name), assignee:profiles!assigned_to(full_name)';
+
+  String get myId => _client.auth.currentUser!.id;
+
+  Future<List<Influencer>> fetch({
+    String search = '',
+    String? status,
+    String? platform,
+    bool assignedToMe = false,
+  }) async {
+    var query = _client.from(_table).select(_select);
+
+    if (search.trim().isNotEmpty) query = query.ilike('name', '%${search.trim()}%');
+    if (status != null) query = query.eq('status', status);
+    if (platform != null) query = query.eq('platform', platform);
+    if (assignedToMe) query = query.eq('assigned_to', myId);
+
+    final rows = await query
         .order('followers', ascending: false)
         .timeout(_timeout);
     return rows.map(Influencer.fromMap).toList();
   }
 
-  Future<void> add(Influencer influencer) async {
-    await _client.from(_table).insert(influencer.toMap()).timeout(_timeout);
+  Future<void> add(Influencer i) async {
+    await _client.from(_table).insert(i.toMap()).timeout(_timeout);
   }
 
-  Future<Influencer> update(Influencer influencer) async {
+  Future<void> update(Influencer i) async {
+    await _client.from(_table).update(i.toMap()).eq('id', i.id).timeout(_timeout);
+  }
+
+  Future<void> setStatus(int id, String status) async {
+    await _client
+        .from(_table)
+        .update({'status': status})
+        .eq('id', id)
+        .timeout(_timeout);
+  }
+    Future<Influencer> fetchOne(int id) async {
     final row = await _client
         .from(_table)
-        .update(influencer.toMap())
-        .eq('id', influencer.id)
-        .select()
+        .select(_select)
+        .eq('id', id)
         .single()
         .timeout(_timeout);
     return Influencer.fromMap(row);
-  }
-
-  // Updates only the contacted column
-  Future<void> setContacted(int id, bool value) async {
-    await _client
-        .from(_table)
-        .update({'contacted': value})
-        .eq('id', id)
-        .timeout(_timeout);
   }
 
   Future<void> delete(int id) async {
