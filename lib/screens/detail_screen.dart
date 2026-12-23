@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../model/influencer.dart';
+import '../repositories/influencer_repository.dart';
 import 'form_screen.dart';
-import 'influencer.dart';
-import 'influencer_repository.dart';
 
 class DetailScreen extends StatefulWidget {
   const DetailScreen({super.key, required this.influencer});

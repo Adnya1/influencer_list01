@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../model/influencer.dart';
+import '../repositories/influencer_repository.dart';
 import 'detail_screen.dart';
 import 'form_screen.dart';
-import 'influencer.dart';
-import 'influencer_repository.dart';
 
 class ListScreen extends StatefulWidget {
   const ListScreen({super.key});

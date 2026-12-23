@@ -1,5 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'influencer.dart';
+import '../model/influencer.dart';
 
 class InfluencerRepository {
   InfluencerRepository([SupabaseClient? client])
