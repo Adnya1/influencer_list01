@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../core/error_message.dart';
 import '../model/campaign.dart';
 import '../model/influencer.dart';
 import '../model/profile.dart';
@@ -11,7 +12,8 @@ import '../repositories/profile_repository.dart';
 import '../repositories/storage_repository.dart';
 
 class InfluencerFormScreen extends StatefulWidget {
-  const InfluencerFormScreen({super.key, this.existing, required this.isManager});
+  const InfluencerFormScreen(
+      {super.key, this.existing, required this.isManager});
 
   final Influencer? existing; // null = add
   final bool isManager;
@@ -39,14 +41,15 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
   File? _picked; // image chosen but not yet uploaded
   bool _saving = false;
 
-  // Dropdown data loaded once
-  late final Future<(List<Campaign>, List<Profile>)> _lookups = _loadLookups();
+  late Future<(List<Campaign>, List<Profile>)> _lookups = _loadLookups();
 
   Future<(List<Campaign>, List<Profile>)> _loadLookups() async {
     final campaigns = await CampaignRepository().fetchActive();
     final profiles = await ProfileRepository().fetchAll();
     return (campaigns, profiles);
   }
+
+  void _retryLookups() => setState(() => _lookups = _loadLookups());
 
   @override
   void dispose() {
@@ -57,31 +60,31 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
   }
 
   Future<void> _pickImage() async {
-  final source = await showModalBottomSheet<ImageSource>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_library),
-            title: const Text('Gallery'),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_camera),
-            title: const Text('Camera'),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-        ],
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Camera'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-  if (source == null) return;
+    );
+    if (source == null) return;
 
-  final x = await ImagePicker().pickImage(source: source);
-  if (x != null) setState(() => _picked = File(x.path));
-}
+    final x = await ImagePicker().pickImage(source: source);
+    if (x != null) setState(() => _picked = File(x.path));
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -113,20 +116,22 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+          .showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
+    final scheme = Theme.of(context).colorScheme;
     // Scouts cannot pick approved (RLS blocks it too)
     final statuses = widget.isManager
         ? Influencer.statuses
         : Influencer.statuses.where((s) => s != 'approved').toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEdit ? 'Edit influencer' : 'Add influencer')),
+      appBar:
+          AppBar(title: Text(isEdit ? 'Edit influencer' : 'Add influencer')),
       body: FutureBuilder<(List<Campaign>, List<Profile>)>(
         future: _lookups,
         builder: (context, snap) {
@@ -134,7 +139,23 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
-            return Center(child: Text('Error: ${snap.error}'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.error_outline, size: 48, color: scheme.error),
+                    const SizedBox(height: 8),
+                    Text(friendlyError(snap.error!),
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                        onPressed: _retryLookups, child: const Text('Retry')),
+                  ],
+                ),
+              ),
+            );
           }
           final (campaigns, profiles) = snap.data!;
 
@@ -167,8 +188,12 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(labelText: 'Followers'),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Enter follower count';
-                    if (int.tryParse(v.trim()) == null) return 'Enter a whole number';
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Enter follower count';
+                    }
+                    if (int.tryParse(v.trim()) == null) {
+                      return 'Enter a whole number';
+                    }
                     return null;
                   },
                 ),
@@ -177,9 +202,10 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
                   initialValue: _campaignId,
                   decoration: const InputDecoration(labelText: 'Campaign'),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('None')),
-                    ...campaigns.map((c) =>
-                        DropdownMenuItem<int?>(value: c.id, child: Text(c.name))),
+                    const DropdownMenuItem<int?>(
+                        value: null, child: Text('None')),
+                    ...campaigns.map((c) => DropdownMenuItem<int?>(
+                        value: c.id, child: Text(c.name))),
                   ],
                   onChanged: (v) => setState(() => _campaignId = v),
                 ),
@@ -208,7 +234,8 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
                 TextFormField(
                   controller: _notesCtrl,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Notes (optional)'),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(

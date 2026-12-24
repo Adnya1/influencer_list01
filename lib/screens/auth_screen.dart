@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../repositories/auth_repository.dart';
 import '../core/error_message.dart';
+import '../repositories/auth_repository.dart';
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -43,8 +44,9 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       // No navigation here: the auth gate reacts to the session change
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
-    .showSnackBar(SnackBar(content: Text(friendlyError(e))));
+          .showSnackBar(SnackBar(content: Text(friendlyError(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
