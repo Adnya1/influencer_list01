@@ -33,8 +33,11 @@ class _InfluencerDetailScreenState extends State<InfluencerDetailScreen> {
 
   bool _changed = false; // tells the list to reload on return
 
-  void _reload() =>
-      setState(() => _future = _repo.fetchOne(widget.influencerId));
+ void _reload() {
+  setState(() {
+    _future = _repo.fetchOne(widget.influencerId);
+  });
+}
 
   @override
   void dispose() {

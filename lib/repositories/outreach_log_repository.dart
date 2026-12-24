@@ -11,14 +11,17 @@ class OutreachLogRepository {
   String get myId => _client.auth.currentUser!.id;
 
   // Live stream (Realtime websocket): new messages appear without refresh
-  Stream<List<OutreachLog>> watch(int influencerId) {
-    return _client
-        .from(_table)
-        .stream(primaryKey: ['id'])
-        .eq('influencer_id', influencerId)
-        .order('created_at', ascending: true)
-        .map((rows) => rows.map(OutreachLog.fromMap).toList());
-  }
+Stream<List<OutreachLog>> watch(int influencerId) {
+  return _client
+      .from(_table)
+      .stream(primaryKey: ['id'])
+      .eq('influencer_id', influencerId)
+      .map((rows) {
+        final list = rows.map(OutreachLog.fromMap).toList();
+        list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        return list;
+      });
+}
 
   // author_id is filled by the database (default auth.uid())
   Future<void> post(int influencerId, String message) async {

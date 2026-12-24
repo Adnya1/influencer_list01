@@ -16,7 +16,11 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   final _repo = CampaignRepository();
   late Future<List<Campaign>> _future = _repo.fetchAll();
 
-  void _reload() => setState(() => _future = _repo.fetchAll());
+  void _reload() {
+  setState(() {
+    _future = _repo.fetchAll();
+  });
+}
 
   // Create (existing == null) or edit
   Future<void> _openForm([Campaign? existing]) async {

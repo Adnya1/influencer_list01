@@ -49,7 +49,11 @@ class _InfluencerFormScreenState extends State<InfluencerFormScreen> {
     return (campaigns, profiles);
   }
 
-  void _retryLookups() => setState(() => _lookups = _loadLookups());
+ void _retryLookups() {
+  setState(() {
+    _lookups = _loadLookups();
+  });
+}
 
   @override
   void dispose() {

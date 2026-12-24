@@ -33,7 +33,11 @@ class _HomeScreenState extends State<HomeScreen> {
         assignedToMe: _mine,
       );
 
-  void _reload() => setState(() => _future = _load());
+ void _reload() {
+  setState(() {
+    _future = _load();
+  });
+}
 
   @override
   void dispose() {

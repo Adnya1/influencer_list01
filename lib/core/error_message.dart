@@ -8,6 +8,8 @@ String friendlyError(Object e) {
   if (e is SocketException || e is TimeoutException) {
     return "You're offline. Check your internet connection and try again.";
   }
+  // ignore: avoid_print
+print('APP ERROR: ${e.runtimeType} -> $e');
 
   // Login / signup problems
   if (e is AuthRetryableFetchException) {
