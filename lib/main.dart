@@ -8,9 +8,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://cynnmakuqzorqlccnxxa.supabase.co',
-    publishableKey: 'sb_publishable_31bIxavutAfT5dlUWIc_kg_2PNPciyD',
-  );
+  url: const String.fromEnvironment('SUPABASE_URL'),
+  publishableKey: const String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  ),
+);
 
   runApp(const MyApp());
 }
